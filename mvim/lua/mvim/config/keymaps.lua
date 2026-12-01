@@ -152,6 +152,23 @@ map("n", "<leader>w", "<c-w>", { desc = "Windows", remap = true })
 map("n", "<leader>-", "<C-W>s", { desc = "Split window below", remap = true })
 map("n", "<leader>|", "<C-W>v", { desc = "Split window right", remap = true })
 map("n", "<leader>wd", "<C-W>c", { desc = "Delete window", remap = true })
+map("n", "gf", function()
+  local path = vim.fn.expand("<cfile>")
+  local candidates = { path }
+  if not vim.startswith(path, "/") then
+    table.insert(candidates, 1, vim.fs.joinpath(vim.fn.expand("%:p:h"), path))
+    table.insert(candidates, vim.fs.joinpath(vim.fn.getcwd(), path))
+  end
+
+  for _, candidate in ipairs(candidates) do
+    if vim.fn.isdirectory(candidate) == 1 then
+      vim.cmd("Yazi " .. vim.fn.fnameescape(candidate))
+      return
+    end
+  end
+
+  vim.cmd.normal({ "gf", bang = true })
+end, { desc = "Open file or directory under cursor" })
 Snacks.toggle.zoom():map("<leader>wm"):map("<leader>uz")
 Snacks.toggle.zen():map("<leader>uZ")
 
