@@ -20,6 +20,11 @@
       flake = false;
     };
 
+    plugins-intellij-server = {
+      url = "github:AlexandrosAlexiou/intellij-server.nvim";
+      flake = false;
+    };
+
     plugins-opencode-nvim = {
       url = "github:sudo-tee/opencode.nvim";
       flake = false;

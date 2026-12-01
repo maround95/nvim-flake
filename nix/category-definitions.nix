@@ -25,7 +25,7 @@
       neocmakelsp
       cmake-lint
       cmake-format
-      hadolint
+      haskell.packages.ghc910.hadolint
       dockerfile-language-server
       docker-compose-language-service
       fourmolu
@@ -53,7 +53,7 @@
       impl
       helm-ls
       texlab
-      ltex-ls
+      ltex-ls-plus
       marksman
       markdownlint-cli2
       rust-analyzer
@@ -81,7 +81,8 @@
       nvim-autopairs
       tabout-nvim
       rainbow-delimiters-nvim
-      diffview-nvim
+      diffview-plus-nvim
+      codediff-nvim
       neogit
       trouble-nvim
       fzf-lua
@@ -137,7 +138,6 @@
       nvim-ts-autotag
       nvim-treesitter-context
       (none-ls-nvim.overrideAttrs { name = "null-ls"; })
-      pkgs.neovimPlugins.nvim-cokeline
       smartcolumn-nvim
       mini-icons
       nui-nvim
@@ -146,11 +146,13 @@
       persistence-nvim
       transparent-nvim
       one-small-step-for-vimkind
-      pkgs.neovimPlugins.vim-tpipeline-zellij
       nightfox-nvim
       tokyonight-nvim
 
       pkgs.neovimPlugins.opencode-nvim
+      pkgs.neovimPlugins.nvim-cokeline
+      pkgs.neovimPlugins.intellij-server
+      pkgs.neovimPlugins.vim-tpipeline-zellij
     ];
 
     extra = [

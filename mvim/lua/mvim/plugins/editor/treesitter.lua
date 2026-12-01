@@ -80,10 +80,10 @@ return {
       { "[f", function() require("nvim-treesitter-textobjects.move").goto_previous_start("@function.outer", "textobjects") end,  mode = { "n", "x", "o" } },
       { "[F", function() require("nvim-treesitter-textobjects.move").goto_previous_end("@function.outer", "textobjects") end,    mode = { "n", "x", "o" } },
 
-      { "]c", function() require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects") end,         mode = { "n", "x", "o" } },
-      { "]C", function() require("nvim-treesitter-textobjects.move").goto_next_end("@class.outer", "textobjects") end,           mode = { "n", "x", "o" } },
-      { "[c", function() require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects") end,     mode = { "n", "x", "o" } },
-      { "[C", function() require("nvim-treesitter-textobjects.move").goto_previous_end("@class.outer", "textobjects") end,       mode = { "n", "x", "o" } },
+      -- { "]c", function() require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects") end,         mode = { "n", "x", "o" } },
+      -- { "]C", function() require("nvim-treesitter-textobjects.move").goto_next_end("@class.outer", "textobjects") end,           mode = { "n", "x", "o" } },
+      -- { "[c", function() require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects") end,     mode = { "n", "x", "o" } },
+      -- { "[C", function() require("nvim-treesitter-textobjects.move").goto_previous_end("@class.outer", "textobjects") end,       mode = { "n", "x", "o" } },
 
       { "]a", function() require("nvim-treesitter-textobjects.move").goto_next_start("@parameter.outer", "textobjects") end,     mode = { "n", "x", "o" } },
       { "]A", function() require("nvim-treesitter-textobjects.move").goto_next_end("@parameter.outer", "textobjects") end,       mode = { "n", "x", "o" } },
