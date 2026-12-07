@@ -150,6 +150,12 @@
       tokyonight-nvim
 
       pkgs.neovimPlugins.opencode-nvim
+      (pkgs.neovimPlugins.flake-nav-nvim.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          ../patches/flake-nav-inherited-classes.patch
+          ../patches/flake-nav-nixd-references.patch
+        ];
+      }))
       pkgs.neovimPlugins.nvim-cokeline
       pkgs.neovimPlugins.intellij-server
       pkgs.neovimPlugins.vim-tpipeline-zellij

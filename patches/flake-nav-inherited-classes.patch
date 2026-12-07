@@ -1,0 +1,32 @@
+diff --git a/lua/flake-nav/parse.lua b/lua/flake-nav/parse.lua
+--- a/lua/flake-nav/parse.lua
++++ b/lua/flake-nav/parse.lua
+@@ -427,8 +427,15 @@ local function binding_scope(owner, src)
+         end
+       end
+     else
+-      for _, name in ipairs(inherited_names(b, src)) do
+-        scope[name] = "local"
++      for _, attr in ipairs(inherited_attrs(b, src)) do
++        scope[attr.name] = "local"
++        if b:type() == "inherit_from" then
++          candidates[#candidates + 1] = {
++            name = attr.name,
++            expr = first(b, "expression"),
++            inherited = attr,
++          }
++        end
+       end
+     end
+   end
+@@ -444,6 +451,10 @@ local function let_scope(node, scopes, src)
+     for _, c in ipairs(candidates) do
+       if type(scope[c.name]) ~= "table" then
+         local rest = after_root(c.expr, scopes, src)
++        if rest and c.inherited then
++          rest = vim.list_extend({}, rest)
++          rest[#rest + 1] = c.inherited
++        end
+         if rest and #rest <= 1 then
+           scope[c.name] = { prefix = rest }
+           changed = true

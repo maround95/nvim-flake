@@ -211,6 +211,23 @@
         "type": "github"
       }
     },
+    "plugins-flake-nav-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793759731,
+        "narHash": "sha256-DGOaNC7Xa7aepzWI6jjgbU1dDkQrHw4cXoJdf97XB0A=",
+        "owner": "JeffDess",
+        "repo": "flake-nav.nvim",
+        "rev": "16807df1b5770cd0972ae223837b73a205267c06",
+        "type": "github"
+      },
+      "original": {
+        "owner": "JeffDess",
+        "repo": "flake-nav.nvim",
+        "rev": "16807df1b5770cd0972ae223837b73a205267c06",
+        "type": "github"
+      }
+    },
     "plugins-intellij-server": {
       "flake": false,
       "locked": {
@@ -283,6 +300,7 @@
         "neovim-nightly-scrollback": "neovim-nightly-scrollback",
         "nixCats": "nixCats",
         "nixpkgs": "nixpkgs_3",
+        "plugins-flake-nav-nvim": "plugins-flake-nav-nvim",
         "plugins-intellij-server": "plugins-intellij-server",
         "plugins-nvim-cokeline": "plugins-nvim-cokeline",
         "plugins-opencode-nvim": "plugins-opencode-nvim",

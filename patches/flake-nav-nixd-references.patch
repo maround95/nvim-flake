@@ -1,0 +1,27 @@
+diff --git a/lua/flake-nav/filter.lua b/lua/flake-nav/filter.lua
+--- a/lua/flake-nav/filter.lua
++++ b/lua/flake-nav/filter.lua
+@@ -83,10 +83,22 @@ function M.wrap(client)
+           and params.position
+           and server.definition_locations(uri, params.position)
+         or {}
++      local resolved_reference = M.enabled
++        and method == "textDocument/references"
++        and uri
++        and params.position
++        and #server.definition_locations(uri, params.position) > 0
+       local root = M.remap and uri and server.root_for(uri)
+-      if range or root or #own > 0 then
++      if range or root or #own > 0 or resolved_reference then
+         local inner = handler
+         handler = function(err, result, ...)
++          if resolved_reference and self.name == "nixd" and err
++            and err.message == "references: cannot find variable on given node"
++            and (result == nil or result == vim.NIL) then
++            -- Static registry references are supplied by flake-nav. Do not
++            -- hide other errors or any useful result from nixd.
++            err, result = nil, {}
++          end
+           if range then
+             result = M.locations(result, uri, range)
+           end

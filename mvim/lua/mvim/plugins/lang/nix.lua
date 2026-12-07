@@ -1,5 +1,16 @@
 return {
   {
+    "JeffDess/flake-nav.nvim",
+    name = "flake-nav-nvim",
+    main = "flake-nav",
+    ft = "nix",
+    opts = {
+      diagnostics = { unused = false },
+      -- Evaluation fixtures can look like real exported modules to a static index.
+      ignore = { ".git", ".direnv", "result", "result-*", "node_modules", "tests" },
+    },
+  },
+  {
     "nvim-treesitter/nvim-treesitter",
     opts = { ensure_installed = { "nix" } },
   },

@@ -30,6 +30,11 @@
       flake = false;
     };
 
+    plugins-flake-nav-nvim = {
+      url = "github:JeffDess/flake-nav.nvim/16807df1b5770cd0972ae223837b73a205267c06";
+      flake = false;
+    };
+
     # bacon-ls = {
     #   url = "github:crisidev/bacon-ls";
     #   inputs.nixpkgs.follows = "nixpkgs";
