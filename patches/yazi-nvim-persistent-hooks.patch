@@ -1,0 +1,257 @@
+--- a/lua/yazi.lua
++++ b/lua/yazi.lua
+@@ -14,7 +14,7 @@
+ -- The yazi instances that are currently running, newest first
+ M.active_contexts = ActiveContexts.new(2)
+
+----@alias yazi.Arguments {reveal_path: string}
++---@alias yazi.Arguments {reveal_path?: string, resume?: boolean, new_tab?: boolean}
+
+ ---@param config? YaziConfig | {}
+ ---@param input_path? string
+@@ -32,6 +32,10 @@
+
+   config =
+     vim.tbl_deep_extend("force", configModule.default(), M.config, config or {})
++
++  if config.hooks.before_open and config.hooks.before_open(config, input_path, args) then
++    return
++  end
+
+   local Log = require("yazi.log")
+   Log.level = config.log_level
+@@ -90,7 +94,15 @@
+       -- behind either.
+       M.active_contexts:remove(context)
+
++      if config.hooks.on_yazi_exited
++        and config.hooks.on_yazi_exited(context, exit_code, selected_files)
++      then
++        win:close()
++        return
++      end
++
+       if exit_code ~= 0 then
++        win:close()
+         print(
+           "yazi.nvim: had trouble opening yazi. Run ':checkhealth yazi' for more information."
+         )
+@@ -127,7 +139,7 @@
+         string.format("Resolved the last_directory to %s", last_directory)
+       )
+
+-      utils.on_yazi_exited(prev_win, win, config, selected_files, {
++      utils.on_yazi_exited(context.prev_win, win, config, selected_files, {
+         last_directory = last_directory,
+       })
+
+@@ -153,7 +165,9 @@
+
+   M.active_contexts:push(yazi_context)
+
+-  config.hooks.yazi_opened(path.filename, win.content_buffer, config)
++  yazi_context.window = win
++  yazi_context.prev_win = prev_win
++  config.hooks.yazi_opened(path.filename, win.content_buffer, config, yazi_context)
+
+   if config.set_keymappings_function ~= nil then
+     config.set_keymappings_function(yazi_buffer, config, yazi_context)
+@@ -191,9 +205,9 @@
+     )
+   end
+   if path then
+-    M.yazi(config, path, { reveal_path = path })
++    M.yazi(config, path, { reveal_path = path, resume = true })
+   else
+-    M.yazi(config, path)
++    M.yazi(config, path, { resume = true })
+   end
+ end
+
+--- a/lua/yazi/keybinding_helpers.lua
++++ b/lua/yazi/keybinding_helpers.lua
+@@ -49,8 +49,6 @@
+ ---@param config YaziConfig
+ ---@param callbacks YaziOpenerActionsCallbacks
+ function YaziOpenerActions.select_current_file_and_close_yazi(config, callbacks)
+-  config.open_file_function = callbacks.on_file_opened
+-
+   if callbacks.on_multiple_files_opened == nil then
+     callbacks.on_multiple_files_opened = function(chosen_files, cfg, state)
+       for _, chosen_file in ipairs(chosen_files) do
+@@ -59,6 +57,13 @@
+     end
+   end
+
++  if config.hooks.on_selection_requested
++    and config.hooks.on_selection_requested(config, callbacks)
++  then
++    return
++  end
++
++  config.open_file_function = callbacks.on_file_opened
+   config.hooks.yazi_opened_multiple_files = callbacks.on_multiple_files_opened
+
+   callbacks.api:open()
+--- a/lua/yazi/event_handling/yazi_event_handling.lua
++++ b/lua/yazi/event_handling/yazi_event_handling.lua
+@@ -151,6 +151,12 @@
+   Log:debug(
+     string.format("Handling yazi-nvim plugin keymap event: %s", payload.action)
+   )
++
++  if config.hooks.on_plugin_event
++    and config.hooks.on_plugin_event(payload, config, context)
++  then
++    return
++  end
+
+   if payload.action == "open_file_in_vertical_split" then
+     keybinding_helpers.open_file_in_vertical_split(config, context.api)
+--- a/lua/yazi/utils.lua
++++ b/lua/yazi/utils.lua
+@@ -562,14 +562,22 @@
+ ---@param selected_files string[]
+ ---@param state YaziClosedState
+ function M.on_yazi_exited(prev_win, window, config, selected_files, state)
++  window:close()
++  M.open_selected_files(prev_win, config, selected_files, state)
++end
++
++-- Selection dispatch is also usable when the terminal is hidden, not exited.
++---@param prev_win integer
++---@param config YaziConfig
++---@param selected_files string[]
++---@param state YaziClosedState
++function M.open_selected_files(prev_win, config, selected_files, state)
+   for i, file in ipairs(selected_files) do
+     -- strip out extra URI context from file URIs like
+     -- search://keyword:3:3//full/path/to/file.ext
+     selected_files[i] = M.url_to_path(file)
+   end
+   vim.cmd("silent! :checktime")
+-
+-  window:close()
+
+   do
+     -- sanity check: make sure the previous window and buffer are still valid
+--- a/lua/yazi/window.lua
++++ b/lua/yazi/window.lua
+@@ -50,6 +50,14 @@
+       vim.api.nvim_buf_delete(self.content_buffer, { force = true })
+     end
+   end)
++end
++
++-- Unlike close(), hiding leaves the terminal buffer and its job alive.
++function YaziFloatingWindow:hide()
++  pcall(self.cleanup)
++  if vim.api.nvim_win_is_valid(self.win) then
++    vim.api.nvim_win_close(self.win, true)
++  end
+ end
+
+ ---@param config YaziConfig
+@@ -110,7 +118,8 @@
+     self.config.hooks.before_opening_window(opts)
+   end
+
+-  local yazi_buffer = vim.api.nvim_create_buf(false, true)
++  local reopening = self.content_buffer ~= nil
++  local yazi_buffer = self.content_buffer or vim.api.nvim_create_buf(false, true)
+   -- create file window, enter the window, and use the options defined in opts
+   local win = vim.api.nvim_open_win(yazi_buffer, true, opts)
+   self.win = win
+@@ -136,6 +145,11 @@
+   vim.cmd("setlocal winhl=NormalFloat:YaziFloat,FloatBorder:YaziFloatBorder")
+   vim.cmd("set winblend=" .. self.config.yazi_floating_window_winblend)
+
++  if reopening then
++    self.on_resized({ win_height = dimensions.height, win_width = dimensions.width })
++    return self
++  end
++
+   -- When another floating window (e.g. an LSP confirmation dialog) takes
+   -- focus and then closes, re-enter terminal insert mode so that keypresses
+   -- go to yazi instead of being interpreted as normal mode commands.
+@@ -155,9 +169,12 @@
+   vim.api.nvim_create_autocmd({ "VimResized" }, {
+     buffer = yazi_buffer,
+     callback = function()
++      if not vim.api.nvim_win_is_valid(self.win) then
++        return
++      end
+       local dims = get_window_dimensions(self.config)
+
+-      vim.api.nvim_win_set_config(win, {
++      vim.api.nvim_win_set_config(self.win, {
+         width = dims.width,
+         height = dims.height,
+         row = dims.row,
+--- a/lua/yazi/process/ya_process.lua
++++ b/lua/yazi/process/ya_process.lua
+@@ -21,6 +21,7 @@
+ ---@field private highlighter YaziSessionHighlighter
+ ---@field private on_first_output fun()
+ ---@field public ready boolean
++---@field private visible? boolean
+ ---@field private forwarded_event_kinds table<string, boolean>
+ local YaProcess = {}
+ ---@diagnostic disable-next-line: inject-field
+@@ -146,6 +147,14 @@
+ function YaProcess:kill_and_wait(timeout)
+   self.highlighter:clear_highlights()
+   self.event_source:close(timeout)
++end
++
++function YaProcess:set_visible(visible)
++  self.visible = visible
++  self.highlighter:clear_highlights()
++  if visible and self.config.highlight_hovered_buffers_in_same_directory and self.hovered_url then
++    self.highlighter:highlight_buffers_when_hovered(self.hovered_url, self.config)
++  end
+ end
+
+ ---Begin receiving events, now that yazi is running.
+@@ -215,7 +224,7 @@
+     )
+     self.hovered_url = event.url
+     vim.schedule(function()
+-      if self.config.highlight_hovered_buffers_in_same_directory then
++      if self.visible ~= false and self.config.highlight_hovered_buffers_in_same_directory then
+         self.highlighter:highlight_buffers_when_hovered(event.url, self.config)
+       else
+         Log:debug("Skipping buffer highlighting (disabled in config)")
+--- a/lua/yazi/types.lua
++++ b/lua/yazi/types.lua
+@@ -61,10 +61,16 @@
+ ---@field api YaziProcessApi
+ ---@field ya_process YaProcess the ya process that is currently running, listening for events from yazi
+ ---@field input_path Path the path that is first selected by yazi when it's opened
++---@field window YaziFloatingWindow
++---@field prev_win integer
+ ---@field cycled_file? RenameableBuffer the last file that was cycled to with e.g. the <tab> key
+
+ ---@class (exact) YaziConfigHooks
+----@field public yazi_opened fun(preselected_path: string | nil, buffer: integer, config: YaziConfig):nil
++---@field public yazi_opened fun(preselected_path: string | nil, buffer: integer, config: YaziConfig, context: YaziActiveContext):nil
++---@field public before_open? fun(config: YaziConfig, input_path?: string, args?: yazi.Arguments): boolean # true if handled
++---@field public on_selection_requested? fun(config: YaziConfig, callbacks: YaziOpenerActionsCallbacks): boolean # true if handled
++---@field public on_plugin_event? fun(payload: yazi.PluginKeymapPayload, config: YaziConfig, context: YaziActiveContext): boolean # true if handled
++---@field public on_yazi_exited? fun(context: YaziActiveContext, code: integer, files: string[]): boolean # true to skip selection dispatch
+ ---@field public on_yazi_ready fun(buffer: integer, config: YaziConfig, process_api: YaziProcessApi):nil
+ ---@field public yazi_closed_successfully fun(chosen_file: string | nil, config: YaziConfig, state: YaziClosedState): nil
+ ---@field public yazi_opened_multiple_files fun(chosen_files: string[], config: YaziConfig, state: YaziClosedState): nil
+--- a/yazi-plugin/nvim.yazi/publish.lua
++++ b/yazi-plugin/nvim.yazi/publish.lua
+@@ -38,8 +38,8 @@
+     local hovered = cx.active.current.hovered
+
+     local selected = {}
+-    for _, url in pairs(cx.active.selected) do
+-      selected[#selected + 1] = physical_path(url)
++    for _, file in pairs(cx.active.selected) do
++      selected[#selected + 1] = physical_path(file.url)
+     end
+
+     ps.pub_to(0, "yazi-nvim", {
