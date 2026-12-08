@@ -56,6 +56,7 @@ return {
     keys = {
       { "<leader>e", function() require("yazi").toggle() end, desc = "Toggle files (resume)" },
       { "<leader>E", function() require("yazi").yazi(nil, vim.fn.getcwd(), { new_tab = true }) end, desc = "Files at cwd (new tab)" },
+      { "<leader>fe", function() require("yazi").yazi(nil, nil, { new_tab = true }) end, desc = "Reveal current file (new Yazi tab)" },
     },
     opts = {
       integrations = { grep_in_directory = "snacks.picker", grep_in_selected_files = "snacks.picker" },

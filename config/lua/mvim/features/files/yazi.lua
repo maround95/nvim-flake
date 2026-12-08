@@ -80,18 +80,20 @@ local function before_open(_, input_path, args)
     hide()
     return true
   end
-  if not visible then show() end
   -- Resume never reveals a path: doing so would discard search/filter context.
   if not (args and args.resume) then
     local path = require("yazi.utils").selected_file_paths(input_path)[1].filename
+    local is_directory = vim.fn.isdirectory(path) == 1
     if args and args.new_tab then
-      context.api:emit_to_yazi({ "tab_create", "--str", path })
-    elseif vim.fn.isdirectory(path) == 1 then
+      context.api:emit_to_yazi({ "tab_create", "--str", is_directory and path or vim.fs.dirname(path) })
+      if not is_directory then context.api:reveal(path) end
+    elseif is_directory then
       context.api:emit_to_yazi({ "cd", "--str", path })
     else
       context.api:reveal(path)
     end
   end
+  if not visible then show() end
   return true
 end
 
