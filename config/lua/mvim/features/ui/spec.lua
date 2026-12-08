@@ -9,7 +9,7 @@ return {
     lazy = false,
     priority = 1000,
     opts = {
-      -- Snacks renders WARN+ popups; Noice handles capture and quiet INFO feedback.
+      -- Snacks renders WARN+ popups; Noice captures notifications for history.
       notifier = { enabled = true, level = vim.log.levels.WARN },
       input = { enabled = true },
       -- ui.select is part of picker; other owners can extend its opts normally.
@@ -49,7 +49,7 @@ return {
       presets = { bottom_search = true },
       -- Defaults for messages without a more specific route below.
       messages = {
-        view = "cmdline_output",
+        view = "mini",
         view_error = "notify",
         view_warn = "notify",
         view_search = false,
@@ -60,22 +60,12 @@ return {
         mini = {
           timeout = 1000,
           reverse = true,
-          size = { max_height = 1 }, -- Only the newest feedback line is visible.
         },
         notify = { backend = "snacks" },
       },
       -- Routing: change a route's view to change where that message appears.
       -- Keep matches narrow so command output, failures and prompts remain visible.
       routes = {
-        {
-          filter = { event = "notify", kind = "info" },
-          view = "mini",
-        },
-        -- Gitsigns navigation uses nvim_echo: "Hunk 1 of 2".
-        {
-          filter = { event = "msg_show", kind = "", find = "^Hunk %d+ of %d+$" },
-          view = "mini",
-        },
         -- Saves go to Snacks history, below its WARN popup threshold.
         {
           filter = { event = "msg_show", kind = "", find = " written$" },
