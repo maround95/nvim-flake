@@ -58,6 +58,11 @@ return {
       local remote = executable .. ' --server "$NVIM"'
       local hide = remote .. " --remote-send '<C-\\><C-n>q'"
       opts.lazygit = vim.tbl_deep_extend("force", opts.lazygit or {}, {
+        win = {
+          keys = {
+            hide = { "<C-c>", "hide", mode = "t" },
+          },
+        },
         config = { os = {
           editPreset = "nvim-remote",
           -- LazyGit shell-escapes filename/dir template values. RPC opens only
